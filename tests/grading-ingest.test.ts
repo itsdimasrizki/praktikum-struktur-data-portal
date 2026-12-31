@@ -147,6 +147,33 @@ describe("idempotensi event GitHub Actions", () => {
     expect(late.submission.status).toBe("PASS");
   });
 
+  it("refresh pada artifact kedaluwarsa tidak menimpa nilai yang sudah tersimpan", async () => {
+    const store = new MemoryStore();
+
+    const first = await ingest(store, makeRun(), makeResult(100, 10, 10));
+    const afterExpired = await ingest(store, makeRun(), null);
+
+    expect(afterExpired.created).toBe(false);
+    expect(afterExpired.updated).toBe(false);
+    expect(afterExpired.submission.score).toBe(100);
+    expect(afterExpired.submission.status).toBe("PASS");
+    expect(afterExpired.submission.passed_tests).toBe(10);
+    expect(afterExpired.submission.total_tests).toBe(10);
+    expect(store.testResults.get(first.submission.id)).toHaveLength(10);
+
+    const zeroStore = new MemoryStore();
+    const zeroFirst = await ingest(zeroStore, makeRun(), makeResult(0, 0, 5));
+    const zeroAfterExpired = await ingest(zeroStore, makeRun(), null);
+
+    expect(zeroAfterExpired.created).toBe(false);
+    expect(zeroAfterExpired.updated).toBe(false);
+    expect(zeroAfterExpired.submission.score).toBe(0);
+    expect(zeroAfterExpired.submission.status).toBe("FAIL");
+    expect(zeroAfterExpired.submission.passed_tests).toBe(0);
+    expect(zeroAfterExpired.submission.total_tests).toBe(5);
+    expect(zeroStore.testResults.get(zeroFirst.submission.id)).toHaveLength(5);
+  });
+
   it("percobaan ulang (run_attempt) dicatat terpisah", async () => {
     const store = new MemoryStore();
 

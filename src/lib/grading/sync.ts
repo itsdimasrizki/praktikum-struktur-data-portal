@@ -58,6 +58,15 @@ export async function syncRun(params: {
   // Disaring sebelum apa pun diunduh maupun ditulis.
   if (!isStudentAttempt(params.run)) return null;
 
+  const existing = await submissionStore.findSubmission(
+    params.repository.id,
+    params.run.runId,
+    params.run.runAttempt,
+  );
+  if (existing && existing.score !== null) {
+    return { submission: existing, created: false, updated: false };
+  }
+
   const result = params.fetchResult
     ? await safeFetchResult({
         owner: params.repository.owner,

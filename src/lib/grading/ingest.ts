@@ -228,6 +228,13 @@ export async function ingestGradingRun(params: {
     return { submission: existing, created: false, updated: false };
   }
 
+  // Jangan pernah menimpa nilai yang sudah berhasil tersimpan di database
+  // dengan hasil kosong (mis. saat refresh pada artifact GitHub Actions yang
+  // sudah kedaluwarsa).
+  if (existing.score !== null && record.score === null) {
+    return { submission: existing, created: false, updated: false };
+  }
+
   // Jangan menurunkan hasil final menjadi status sementara: webhook yang
   // datang terlambat (mis. "requested" setelah "completed") tidak boleh
   // menghapus nilai yang sudah tersimpan.
