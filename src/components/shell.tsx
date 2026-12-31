@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import type { User } from "@/lib/db/types";
 import { Badge } from "@/components/ui";
 import { Logo } from "@/components/logo";
+import { ConfirmButton } from "@/components/confirm";
+import { toggleSubmissionsLockAction } from "@/lib/actions/admin";
+import { isSubmissionsLocked } from "@/lib/db/settings";
 
 /**
  * Kerangka halaman: navigasi atas + konten.
@@ -11,13 +14,15 @@ import { Logo } from "@/components/logo";
  * tetap memeriksa haknya sendiri di server, sehingga menebak URL tidak
  * memberi akses apa pun.
  */
-export function Shell({
+export async function Shell({
   user,
   children,
 }: {
   user: User;
   children: ReactNode;
 }) {
+  const submissionsLocked = await isSubmissionsLocked();
+
   const links: Array<{ href: string; label: string }> = [
     { href: "/dashboard", label: "Dasbor" },
     { href: "/courses", label: "Mata Kuliah" },
@@ -58,6 +63,25 @@ export function Shell({
           </nav>
 
           <div className="flex items-center gap-3">
+            {user.role === "SUPER_ADMIN" && (
+              <form action={toggleSubmissionsLockAction}>
+                <input
+                  type="hidden"
+                  name="locked"
+                  value={submissionsLocked ? "false" : "true"}
+                />
+                <ConfirmButton
+                  variant={submissionsLocked ? "primary" : "danger"}
+                  message={
+                    submissionsLocked
+                      ? "Izinkan kembali pengerjaan untuk seluruh tugas?"
+                      : "Tutup pengerjaan untuk SELURUH tugas (baik yang tampil maupun yang tidak)? Mahasiswa tidak dapat mengerjakan atau mengumpulkan tugas baru, tetapi seluruh nilai tetap tampil."
+                  }
+                >
+                  {submissionsLocked ? "Buka Pengerjaan" : "Tutup Pengerjaan"}
+                </ConfirmButton>
+              </form>
+            )}
             <span className="hidden text-sm text-slate-700 sm:inline">
               @{user.github_login}
             </span>
@@ -73,6 +97,13 @@ export function Shell({
           </div>
         </div>
       </header>
+
+      {submissionsLocked && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+          Pengerjaan seluruh tugas sedang ditutup oleh admin. Seluruh nilai dan
+          riwayat pengumpulan tetap dapat dilihat.
+        </div>
+      )}
 
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
     </div>

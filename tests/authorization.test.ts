@@ -12,6 +12,7 @@ import {
   canManageCourse,
   canManageJoinLink,
   canProvisionRepository,
+  canToggleSubmissionsLock,
   canViewAssignment,
   canViewClass,
   canViewCourse,
@@ -382,5 +383,16 @@ describe("setelan tugas per kelas", () => {
     // nilai maksimal, maupun terbit/tarik.
     expect(canManageAssignment(assistantA)).toBe(false);
     expect(canManageAssignment(admin)).toBe(true);
+  });
+});
+
+describe("kunci pengerjaan seluruh tugas", () => {
+  it("hanya SUPER_ADMIN yang boleh menutup atau membuka pengerjaan global", () => {
+    expect(canToggleSubmissionsLock(admin)).toBe(true);
+    expect(canToggleSubmissionsLock(assistantA)).toBe(false);
+    expect(canToggleSubmissionsLock(assistantB)).toBe(false);
+    expect(canToggleSubmissionsLock(assistantTanpaKelas)).toBe(false);
+    expect(canToggleSubmissionsLock(studentA)).toBe(false);
+    expect(canToggleSubmissionsLock(outsider)).toBe(false);
   });
 });

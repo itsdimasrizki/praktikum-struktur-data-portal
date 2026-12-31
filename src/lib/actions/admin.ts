@@ -5,7 +5,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireAccessContext } from "@/lib/auth/authorize";
-import { assert, canChangeRole, canDeleteUser } from "@/lib/auth/policy";
+import {
+  assert,
+  canChangeRole,
+  canDeleteUser,
+  canToggleSubmissionsLock,
+} from "@/lib/auth/policy";
+import { setSubmissionsLocked } from "@/lib/db/settings";
 import {
   countUserFootprint,
   deleteUser,
@@ -111,5 +117,24 @@ export async function deleteUserAction(formData: FormData) {
 
   revalidatePath("/users");
   revalidatePath("/admin");
+  redirect(withResult(backTo, message));
+}
+
+/** Menutup atau membuka pengerjaan seluruh tugas secara global. Hanya SUPER_ADMIN. */
+export async function toggleSubmissionsLockAction(formData: FormData) {
+  const backTo = safePath(String(formData.get("backTo") ?? ""), "/dashboard");
+
+  const message = await runAction(async () => {
+    const ctx = await requireAccessContext();
+    assert(
+      canToggleSubmissionsLock(ctx),
+      "Hanya SUPER_ADMIN yang dapat mengubah status pengerjaan tugas.",
+    );
+
+    const locked = String(formData.get("locked") ?? "") === "true";
+    await setSubmissionsLocked(locked, ctx.user.id);
+  });
+
+  revalidatePath("/", "layout");
   redirect(withResult(backTo, message));
 }

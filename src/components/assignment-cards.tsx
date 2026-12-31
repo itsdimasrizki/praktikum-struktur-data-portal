@@ -3,7 +3,13 @@ import type { StudentAssignmentView } from "@/lib/views/student-overview";
 import { Badge, formatDate } from "@/components/ui";
 
 /** Kartu ringkasan tugas pada dasbor mahasiswa. */
-export function AssignmentCards({ items }: { items: StudentAssignmentView[] }) {
+export function AssignmentCards({
+  items,
+  submissionsLocked = false,
+}: {
+  items: StudentAssignmentView[];
+  submissionsLocked?: boolean;
+}) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {items.map(({ assignment, repository, summary, trail, config }) => (
@@ -58,7 +64,11 @@ export function AssignmentCards({ items }: { items: StudentAssignmentView[] }) {
             Riwayat: <span className="font-mono">{trail}</span>
           </p>
 
-          {repository?.html_url ? (
+          {submissionsLocked ? (
+            <p className="mt-2 text-sm text-amber-700">
+              Pengerjaan sedang ditutup oleh admin.
+            </p>
+          ) : repository?.html_url ? (
             <a
               href={repository.html_url}
               target="_blank"

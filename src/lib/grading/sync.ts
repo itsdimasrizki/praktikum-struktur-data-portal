@@ -2,6 +2,7 @@ import "server-only";
 
 import { getAssignment } from "@/lib/db/assignments";
 import { findRepositoryByFullName } from "@/lib/db/repositories";
+import { isSubmissionsLocked } from "@/lib/db/settings";
 import { submissionStore } from "@/lib/db/submissions";
 import { fetchGradingResult, listWorkflowRuns } from "@/lib/github/actions";
 import { parseFullName } from "@/lib/github/naming";
@@ -90,7 +91,8 @@ export async function syncRun(params: {
 export type WebhookSkipReason =
   | "repo_tidak_dikenal"
   | "tugas_tidak_ditemukan"
-  | "bukan_percobaan_praktikan";
+  | "bukan_percobaan_praktikan"
+  | "pengerjaan_ditutup";
 
 export type WebhookSyncResult =
   | { tersimpan: true; outcome: IngestOutcome }
@@ -107,6 +109,10 @@ export async function syncFromWebhook(params: {
   repositoryFullName: string;
   run: RunInfo;
 }): Promise<WebhookSyncResult> {
+  if (await isSubmissionsLocked()) {
+    return { tersimpan: false, alasan: "pengerjaan_ditutup" };
+  }
+
   const repository = await findRepositoryByFullName(params.repositoryFullName);
   if (!repository) return { tersimpan: false, alasan: "repo_tidak_dikenal" };
 
@@ -136,6 +142,10 @@ export async function refreshRepository(params: {
   assignment: Assignment;
   limit?: number;
 }): Promise<{ synced: number; created: number; diabaikan: number }> {
+  if (await isSubmissionsLocked()) {
+    throw new Error("Pengerjaan seluruh tugas sedang ditutup oleh admin.");
+  }
+
   const parsed = parseFullName(params.repository.full_name);
   if (!parsed) throw new Error("Nama repository tidak valid.");
 

@@ -13,6 +13,7 @@ import {
 import { getAssignment } from "@/lib/db/assignments";
 import { getClass, listClassMembers } from "@/lib/db/courses";
 import { findUserById } from "@/lib/db/users";
+import { isSubmissionsLocked } from "@/lib/db/settings";
 import { provisionMany, provisionRepository } from "@/lib/provisioning/provision";
 import { runAction, safePath, withResult } from "@/lib/actions/result";
 
@@ -39,6 +40,10 @@ export async function provisionOneAction(formData: FormData) {
       canProvisionRepository(ctx, targetMemberships),
       "Anda tidak mengelola kelas mahasiswa ini.",
     );
+
+    if (await isSubmissionsLocked()) {
+      throw new Error("Pengerjaan seluruh tugas sedang ditutup oleh admin.");
+    }
 
     const assignment = await getAssignment(input.assignmentId);
     if (!assignment) throw new Error("Tugas tidak ditemukan.");
@@ -77,6 +82,10 @@ export async function provisionClassAction(formData: FormData) {
       canManageClassRoster(ctx, input.classId),
       "Anda bukan asisten kelas ini.",
     );
+
+    if (await isSubmissionsLocked()) {
+      throw new Error("Pengerjaan seluruh tugas sedang ditutup oleh admin.");
+    }
 
     const klass = await getClass(input.classId);
     if (!klass) throw new Error("Kelas tidak ditemukan.");

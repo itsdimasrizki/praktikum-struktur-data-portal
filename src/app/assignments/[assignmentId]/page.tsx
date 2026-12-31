@@ -17,6 +17,7 @@ import {
 } from "@/lib/db/assignments";
 import { getCourse, listClasses, listClassMembers } from "@/lib/db/courses";
 import { listRepositoriesForAssignment } from "@/lib/db/repositories";
+import { isSubmissionsLocked } from "@/lib/db/settings";
 import { listSubmissions } from "@/lib/db/submissions";
 import {
   ATTEMPT_EXCLUSION_LABEL,
@@ -129,13 +130,16 @@ export default async function AssignmentPage({
   // Tampilan mahasiswa: hanya datanya sendiri.
   // ---------------------------------------------------------------------------
   if (!isStaff) {
-    const [view] = await buildStudentOverview({
-      ctx,
-      userId: user.id,
-      courseIds: [assignment.course_id],
-    }).then((items) =>
-      items.filter((item) => item.assignment.id === assignment.id),
-    );
+    const [[view], submissionsLocked] = await Promise.all([
+      buildStudentOverview({
+        ctx,
+        userId: user.id,
+        courseIds: [assignment.course_id],
+      }).then((items) =>
+        items.filter((item) => item.assignment.id === assignment.id),
+      ),
+      isSubmissionsLocked(),
+    ]);
 
     return (
       <Shell user={user}>
@@ -156,26 +160,28 @@ export default async function AssignmentPage({
           <Card
             title="Status Saya"
             action={
-              <form action={refreshStudentAction}>
-                <input
-                  type="hidden"
-                  name="assignmentId"
-                  value={assignment.id}
-                />
-                <input type="hidden" name="userId" value={user.id} />
-                <input
-                  type="hidden"
-                  name="redirectTo"
-                  value={`/assignments/${assignment.id}`}
-                />
-                <Button type="submit" variant="secondary">
-                  Segarkan hasil
-                </Button>
-              </form>
+              submissionsLocked ? undefined : (
+                <form action={refreshStudentAction}>
+                  <input
+                    type="hidden"
+                    name="assignmentId"
+                    value={assignment.id}
+                  />
+                  <input type="hidden" name="userId" value={user.id} />
+                  <input
+                    type="hidden"
+                    name="redirectTo"
+                    value={`/assignments/${assignment.id}`}
+                  />
+                  <Button type="submit" variant="secondary">
+                    Segarkan hasil
+                  </Button>
+                </form>
+              )
             }
           >
             {view ? (
-              <AssignmentCards items={[view]} />
+              <AssignmentCards items={[view]} submissionsLocked={submissionsLocked} />
             ) : (
               <Empty>Belum ada data untuk tugas ini.</Empty>
             )}

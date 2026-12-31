@@ -190,6 +190,11 @@ export function canManageAssignment(ctx: AccessContext): boolean {
   return isSuperAdmin(ctx);
 }
 
+/** Menutup atau membuka pengerjaan seluruh tugas secara global: hanya SUPER_ADMIN. */
+export function canToggleSubmissionsLock(ctx: AccessContext): boolean {
+  return isSuperAdmin(ctx);
+}
+
 /**
  * Menyetel tenggat, percobaan maksimal, dan mode penilaian untuk SATU kelas.
  *

@@ -173,6 +173,13 @@ export type TestResult = {
   created_at: string;
 }
 
+export type AppSettings = {
+  id: number;
+  submissions_locked: boolean;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 /** Bentuk yang dipahami supabase-js untuk generic `Database`. */
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
@@ -196,6 +203,7 @@ export type Database = {
       test_results: Table<TestResult>;
       class_join_links: Table<ClassJoinLink>;
       role_change_log: Table<RoleChangeLog>;
+      app_settings: Table<AppSettings>;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

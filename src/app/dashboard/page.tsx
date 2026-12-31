@@ -4,6 +4,7 @@ import { loadAccessContext } from "@/lib/auth/authorize";
 import { isSuperAdmin } from "@/lib/auth/policy";
 import { buildStudentOverview } from "@/lib/views/student-overview";
 import { getClass, listAllCourses, listCoursesByIds } from "@/lib/db/courses";
+import { isSubmissionsLocked } from "@/lib/db/settings";
 import { Shell } from "@/components/shell";
 import { AssignmentCards } from "@/components/assignment-cards";
 import { Card, Empty, ErrorNote, PageHeader } from "@/components/ui";
@@ -42,7 +43,7 @@ export default async function DashboardPage({
   //
   // Mahasiswa tetap hanya pernah melihat datanya sendiri: penyaringan ada di
   // buildStudentOverview lewat kebijakan terpusat, bukan di sini.
-  const [overview, assistantClasses, assistantCourses, adminCourses] =
+  const [overview, assistantClasses, assistantCourses, adminCourses, submissionsLocked] =
     await Promise.all([
       studentCourseIds.length > 0
         ? buildStudentOverview({
@@ -54,6 +55,7 @@ export default async function DashboardPage({
       Promise.all(assistantClassIds.map((classId) => getClass(classId))),
       listCoursesByIds(assistantCourseIds),
       isSuperAdmin(ctx) ? listAllCourses() : Promise.resolve([]),
+      isSubmissionsLocked(),
     ]);
 
   return (
@@ -80,7 +82,7 @@ export default async function DashboardPage({
       <div className="space-y-6">
         {overview.length > 0 && (
           <Card title="Tugas Praktikum Saya">
-            <AssignmentCards items={overview} />
+            <AssignmentCards items={overview} submissionsLocked={submissionsLocked} />
           </Card>
         )}
 
